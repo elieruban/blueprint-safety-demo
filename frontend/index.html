@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blueprint Safety Advisor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #0b0e14;
+      --surface:   #111520;
+      --card:      #161c2b;
+      --border:    #1e2740;
+      --accent:    #ff5533;
+      --accent2:   #3b82f6;
+      --green:     #22c55e;
+      --amber:     #f59e0b;
+      --red:       #ef4444;
+      --text:      #e8ecf4;
+      --muted:     #5a6580;
+      --mono:      'DM Mono', monospace;
+      --sans:      'Syne', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      z-index: 10;
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 14, 20, 0.8);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      background: rgba(255,85,51,0.12);
+      color: var(--accent);
+      border: 1px solid rgba(255,85,51,0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.08em;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 0;
+      height: calc(100vh - 56px);
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ── SECTION LABEL ── */
+    .section-label {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--card);
+      position: relative;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(255,85,51,0.04);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .upload-icon {
+      font-size: 2.2rem;
+      margin-bottom: 0.75rem;
+      display: block;
+    }
+
+    .upload-zone h3 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: var(--text);
+    }
+
+    .upload-zone p {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .file-selected {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--green);
+      margin-top: 0.5rem;
+    }
+
+    /* ── ANALYZE BUTTON ── */
+    .btn-analyze {
+      width: 100%;
+      height: 44px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn-analyze:hover:not(:disabled) {
+      background: #e04020;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 20px rgba(255,85,51,0.3);
+    }
+
+    .btn-analyze:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ── RISK BADGE ── */
+    .risk-banner {
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 600;
+    }
+
+    .risk-banner.critical { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); }
+    .risk-banner.high     { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); }
+    .risk-banner.medium   { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); }
+    .risk-banner.low      { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); }
+
+    .risk-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      animation: pulse 2s infinite;
+    }
+
+    .risk-banner.critical .risk-dot,
+    .risk-banner.high .risk-dot { background: var(--red); }
+    .risk-banner.medium .risk-dot { background: var(--amber); }
+    .risk-banner.low .risk-dot { background: var(--green); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── SUMMARY ── */
+    .summary-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── STATS ROW ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+
+    .stat-card .num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 0.2rem;
+    }
+
+    .stat-card .lbl {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .stat-card.critical .num { color: var(--red); }
+    .stat-card.warning .num  { color: var(--amber); }
+    .stat-card.info .num     { color: var(--accent2); }
+
+    /* ── VIOLATION LIST ── */
+    .violation-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .violation-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      border-left-width: 3px;
+    }
+
+    .violation-item.critical { border-left-color: var(--red); }
+    .violation-item.warning  { border-left-color: var(--amber); }
+    .violation-item.info     { border-left-color: var(--accent2); }
+
+    .violation-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .severity-tag {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 500;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .severity-tag.critical { background: rgba(239,68,68,0.15); color: var(--red); }
+    .severity-tag.warning  { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .severity-tag.info     { background: rgba(59,130,246,0.15); color: var(--accent2); }
+
+    .rule-id {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    .violation-desc {
+      font-size: 0.78rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* ── RECOMMENDATION LIST ── */
+    .rec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .rec-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .rec-icon {
+      font-size: 1.4rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .rec-priority {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: inline-block;
+      margin-bottom: 0.3rem;
+    }
+
+    .rec-priority.high   { background: rgba(239,68,68,0.15); color: var(--red); }
+    .rec-priority.medium { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .rec-priority.low    { background: rgba(34,197,94,0.15); color: var(--green); }
+
+    .rec-location {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.25rem;
+    }
+
+    .rec-reason {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .rec-rating {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--accent);
+      margin-top: 0.3rem;
+    }
+
+    /* ── DISCLAIMER ── */
+    .disclaimer {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      line-height: 1.6;
+      padding: 0.75rem;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    /* ── CANVAS PANEL ── */
+    .canvas-panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .canvas-toolbar {
+      height: 44px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: rgba(17,21,32,0.9);
+    }
+
+    .canvas-toolbar span {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 5px;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active, .tab-btn:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .canvas-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 2rem;
+      position: relative;
+    }
+
+    .canvas-area img {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 6px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+      display: none;
+    }
+
+    .canvas-area img.visible {
+      display: block;
+    }
+
+    .canvas-empty {
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .canvas-empty .big-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+      display: block;
+      opacity: 0.3;
+    }
+
+    .canvas-empty h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .canvas-empty p {
+      font-size: 0.8rem;
+      font-family: var(--mono);
+    }
+
+    /* ── LOADING ── */
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11,14,20,0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      z-index: 100;
+      backdrop-filter: blur(4px);
+      display: none;
+    }
+
+    .loading-overlay.visible {
+      display: flex;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+
+    .loading-step {
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: color 0.3s;
+    }
+
+    .loading-step.active {
+      color: var(--text);
+    }
+
+    .loading-step.done {
+      color: var(--green);
+    }
+
+    .step-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* ── SCROLLBAR for sidebar ── */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 0.5rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      text-align: center;
+      padding: 2rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏗</div>
+    Blueprint Safety Advisor
+  </div>
+  <div style="display:flex;align-items:center;gap:0.75rem;">
+    <span class="badge">ADVISORY ONLY</span>
+    <span class="badge" style="color:var(--accent2);border-color:rgba(59,130,246,0.3);background:rgba(59,130,246,0.08);">NFPA 10 · 101</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+
+    <!-- Upload -->
+    <div>
+      <div class="section-label">Blueprint Input</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept=".pdf" />
+        <span class="upload-icon">📄</span>
+        <h3>Drop PDF blueprint here</h3>
+        <p>Single floor plan · PDF format</p>
+        <div class="file-selected" id="fileLabel" style="display:none"></div>
+      </div>
+    </div>
+
+    <button class="btn-analyze" id="analyzeBtn" disabled>
+      <span id="btnIcon">⚡</span>
+      <span id="btnText">Analyze Blueprint</span>
+    </button>
+
+    <!-- Results (hidden until analysis) -->
+    <div id="results" style="display:none;display:flex;flex-direction:column;gap:1.25rem;">
+
+      <!-- Risk level -->
+      <div>
+        <div class="section-label">Overall Risk</div>
+        <div class="risk-banner" id="riskBanner">
+          <div class="risk-dot"></div>
+          <span id="riskLabel">—</span>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div>
+        <div class="section-label">Summary</div>
+        <div class="summary-card" id="summaryText">—</div>
+      </div>
+
+      <!-- Stats -->
+      <div>
+        <div class="section-label">At a Glance</div>
+        <div class="stats-row">
+          <div class="stat-card critical">
+            <div class="num" id="statCritical">0</div>
+            <div class="lbl">Critical</div>
+          </div>
+          <div class="stat-card warning">
+            <div class="num" id="statWarning">0</div>
+            <div class="lbl">Warnings</div>
+          </div>
+          <div class="stat-card info">
+            <div class="num" id="statRec">0</div>
+            <div class="lbl">Recs</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Violations -->
+      <div>
+        <div class="section-label">Violations Found</div>
+        <div class="violation-list" id="violationList">
+          <div class="empty-state">No violations found ✓</div>
+        </div>
+      </div>
+
+      <!-- Recommendations -->
+      <div>
+        <div class="section-label">Placement Recommendations</div>
+        <div class="rec-list" id="recList">
+          <div class="empty-state">No recommendations yet</div>
+        </div>
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="disclaimer">
+        ⚠ AI-generated advisory analysis. Not a certified fire safety inspection.
+        Consult a licensed fire protection engineer for compliance certification.
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- CANVAS PANEL -->
+  <div class="canvas-panel">
+    <div class="canvas-toolbar">
+      <span>Floor Plan Viewer</span>
+      <button class="tab-btn active" id="tabAnnotated" onclick="showTab('annotated')">Annotated</button>
+      <button class="tab-btn" id="tabOriginal" onclick="showTab('original')">Original</button>
+    </div>
+
+    <div class="canvas-area" id="canvasArea">
+
+      <!-- Empty state -->
+      <div class="canvas-empty" id="emptyState">
+        <span class="big-icon">🏢</span>
+        <h2>Upload a blueprint to begin</h2>
+        <p>PDF floor plans · Single floor · AI safety analysis</p>
+      </div>
+
+      <!-- Images -->
+      <img id="imgAnnotated" alt="Annotated floor plan" />
+      <img id="imgOriginal" alt="Original floor plan" />
+
+      <!-- Loading overlay -->
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-steps">
+          <div class="loading-step" id="step1"><div class="step-dot"></div>Rendering PDF to image</div>
+          <div class="loading-step" id="step2"><div class="step-dot"></div>GPT-4o extracting floor plan</div>
+          <div class="loading-step" id="step3"><div class="step-dot"></div>Running geometry engine</div>
+          <div class="loading-step" id="step4"><div class="step-dot"></div>Evaluating NFPA 10 rules</div>
+          <div class="loading-step" id="step5"><div class="step-dot"></div>Generating recommendations</div>
+          <div class="loading-step" id="step6"><div class="step-dot"></div>Annotating floor plan</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const API_BASE = 'http://localhost:8000';
+
+  let selectedFile = null;
+  let currentTab = 'annotated';
+
+  // ── File selection ────────────────────────────────────────────
+  const fileInput = document.getElementById('fileInput');
+  const fileLabel = document.getElementById('fileLabel');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const uploadZone = document.getElementById('uploadZone');
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files[0]) {
+      selectedFile = e.target.files[0];
+      fileLabel.textContent = `✓ ${selectedFile.name}`;
+      fileLabel.style.display = 'block';
+      analyzeBtn.disabled = false;
+    }
+  });
+
+  // Drag and drop
+  uploadZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadZone.classList.add('drag-over');
+  });
+
+  uploadZone.addEventListener('dragleave', () => {
+    uploadZone.classList.remove('drag-over');
+  });
+
+  uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.pdf')) {
+      selectedFile = file;
+      fileLabel.textContent = `✓ ${file.name}`;
+      fileLabel.style.display = 'block';
+      analyzeBtn.disabled = false;
+    }
+  });
+
+  // ── Loading steps animation ───────────────────────────────────
+  let stepInterval = null;
+  let currentStep = 0;
+
+  function startLoadingSteps() {
+    const steps = document.querySelectorAll('.loading-step');
+    steps.forEach(s => s.classList.remove('active', 'done'));
+    currentStep = 0;
+
+    const durations = [800, 3000, 600, 800, 2500, 600];
+
+    function advanceStep() {
+      if (currentStep < steps.length) {
+        if (currentStep > 0) steps[currentStep - 1].classList.replace('active', 'done');
+        steps[currentStep].classList.add('active');
+        const delay = durations[currentStep] || 1000;
+        currentStep++;
+        stepInterval = setTimeout(advanceStep, delay);
+      }
+    }
+    advanceStep();
+  }
+
+  function stopLoadingSteps() {
+    clearTimeout(stepInterval);
+    document.querySelectorAll('.loading-step').forEach(s => {
+      s.classList.remove('active');
+      s.classList.add('done');
+    });
+  }
+
+  // ── Analyze ───────────────────────────────────────────────────
+  analyzeBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+
+    // Show loading
+    document.getElementById('loadingOverlay').classList.add('visible');
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('imgAnnotated').classList.remove('visible');
+    document.getElementById('imgOriginal').classList.remove('visible');
+    analyzeBtn.disabled = true;
+    document.getElementById('btnText').textContent = 'Analyzing…';
+    startLoadingSteps();
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      const res = await fetch(`${API_BASE}/analyze`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || 'Analysis failed');
+      }
+
+      const data = await res.json();
+      stopLoadingSteps();
+
+      // Small delay so user sees "done"
+      await new Promise(r => setTimeout(r, 600));
+
+      renderResults(data);
+
+    } catch (err) {
+      stopLoadingSteps();
+      alert(`Error: ${err.message}\n\nMake sure the backend is running on localhost:8000`);
+    } finally {
+      document.getElementById('loadingOverlay').classList.remove('visible');
+      analyzeBtn.disabled = false;
+      document.getElementById('btnText').textContent = 'Analyze Blueprint';
+    }
+  });
+
+  // ── Render results ────────────────────────────────────────────
+  function renderResults(data) {
+    const report = data.report;
+
+    // Show images
+    const imgAnnotated = document.getElementById('imgAnnotated');
+    const imgOriginal = document.getElementById('imgOriginal');
+    imgAnnotated.src = `data:image/png;base64,${data.annotated_image_b64}`;
+    imgOriginal.src = `data:image/png;base64,${data.original_image_b64}`;
+    imgAnnotated.classList.add('visible');
+
+    // Show results panel
+    document.getElementById('results').style.display = 'flex';
+
+    // Risk banner
+    const riskBanner = document.getElementById('riskBanner');
+    const riskLevel = report.overall_risk_level || 'medium';
+    riskBanner.className = `risk-banner ${riskLevel}`;
+    document.getElementById('riskLabel').textContent =
+      `Risk Level: ${riskLevel.toUpperCase()}`;
+
+    // Summary
+    document.getElementById('summaryText').textContent = report.summary;
+
+    // Stats
+    const criticals = (report.violations || []).filter(v => v.severity === 'critical').length;
+    const warnings = (report.violations || []).filter(v => v.severity === 'warning').length;
+    document.getElementById('statCritical').textContent = criticals;
+    document.getElementById('statWarning').textContent = warnings;
+    document.getElementById('statRec').textContent = (report.recommendations || []).length;
+
+    // Violations
+    const vList = document.getElementById('violationList');
+    vList.innerHTML = '';
+    if (!report.violations || report.violations.length === 0) {
+      vList.innerHTML = '<div class="empty-state">No violations found ✓</div>';
+    } else {
+      report.violations.forEach(v => {
+        vList.insertAdjacentHTML('beforeend', `
+          <div class="violation-item ${v.severity}">
+            <div class="violation-meta">
+              <span class="severity-tag ${v.severity}">${v.severity}</span>
+              <span class="rule-id">${v.rule_id}</span>
+            </div>
+            <div class="violation-desc">${v.description}</div>
+            ${v.affected_area ? `<div style="font-family:var(--mono);font-size:0.65rem;color:var(--muted);margin-top:0.3rem;">${v.affected_area}</div>` : ''}
+          </div>
+        `);
+      });
+    }
+
+    // Recommendations
+    const rList = document.getElementById('recList');
+    rList.innerHTML = '';
+    if (!report.recommendations || report.recommendations.length === 0) {
+      rList.innerHTML = '<div class="empty-state">No recommendations generated</div>';
+    } else {
+      report.recommendations.forEach((r, i) => {
+        const roomsStr = r.covers_rooms && r.covers_rooms.length
+          ? r.covers_rooms.join(', ')
+          : '—';
+        rList.insertAdjacentHTML('beforeend', `
+          <div class="rec-item">
+            <div class="rec-icon">🧯</div>
+            <div style="flex:1">
+              <span class="rec-priority ${r.priority}">${r.priority} priority</span>
+              <div class="rec-location">${r.position_description}</div>
+              <div class="rec-reason">${r.reason}</div>
+              <div class="rec-rating">Rating: ${r.rating} · Covers: ${roomsStr}</div>
+            </div>
+          </div>
+        `);
+      });
+    }
+  }
+
+  // ── Tab switching ─────────────────────────────────────────────
+  function showTab(tab) {
+    currentTab = tab;
+    document.getElementById('imgAnnotated').classList.toggle('visible', tab === 'annotated');
+    document.getElementById('imgOriginal').classList.toggle('visible', tab === 'original');
+    document.getElementById('tabAnnotated').classList.toggle('active', tab === 'annotated');
+    document.getElementById('tabOriginal').classList.toggle('active', tab === 'original');
+  }
+</script>
+
+</body>
+</html>

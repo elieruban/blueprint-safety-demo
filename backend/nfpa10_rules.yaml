@@ -1,0 +1,45 @@
+# NFPA 10 Fire Extinguisher Placement Rules
+# Units: feet and inches unless noted
+
+ruleset:
+  name: "NFPA 10 Standard for Portable Fire Extinguishers"
+  jurisdiction: "Federal (US Baseline)"
+  version: "2022"
+
+extinguisher_placement:
+  max_travel_distance_ft: 75          # Class A hazards — max walking distance to reach extinguisher
+  max_travel_distance_class_b_ft: 50  # Class B (flammable liquids)
+  max_mounting_height_in: 60          # Top of extinguisher handle from floor
+  min_mounting_height_in: 4           # Bottom of extinguisher from floor (>40lb units: floor mount)
+  min_rating_light_hazard: "2A:10B:C"
+  min_rating_ordinary_hazard: "2A:10B:C"
+  min_rating_extra_hazard: "4A:40B:C"
+
+coverage:
+  max_area_per_unit_sqft_light: 3000    # Light hazard occupancy
+  max_area_per_unit_sqft_ordinary: 1500 # Ordinary hazard
+  max_area_per_unit_sqft_extra: 1000    # Extra hazard
+
+placement_requirements:
+  near_exits: true                   # Required within 30ft of exit doors
+  near_hazardous_areas: true         # Kitchens, electrical rooms, mechanical rooms
+  near_stairwells: true
+  visibility: "unobstructed"         # Must be visible and accessible
+  max_obstruction_distance_ft: 0     # Cannot be behind closed doors
+
+egress:
+  max_dead_end_corridor_ft: 20       # NFPA 101
+  min_corridor_width_in: 44          # NFPA 101 — minimum egress width
+  max_travel_distance_to_exit_ft: 200 # Unsprinklered building baseline
+  exit_signs_required: true
+
+hazardous_room_keywords:
+  - kitchen
+  - electrical
+  - mechanical
+  - boiler
+  - generator
+  - storage
+  - utility
+  - server
+  - lab
