@@ -224,6 +224,4 @@ def extract_floor_plan(
         f"Confidence: {floor_plan.extraction_confidence:.2f}"
     )
 
-
-
     return floor_plan, img_bytes
