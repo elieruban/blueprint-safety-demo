@@ -225,3 +225,6 @@ def extract_floor_plan(
     )
 
     return floor_plan, img_bytes
+
+
+
